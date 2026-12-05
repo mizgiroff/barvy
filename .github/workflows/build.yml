@@ -1,4 +1,4 @@
-name: Build Barvy APK
+name: Build Barvy APK & AAB
 
 on:
   push:
@@ -49,14 +49,17 @@ jobs:
         working-directory: ${{ steps.proj.outputs.workdir }}
         run: gradle test
 
-      - name: Build Release APK
+      - name: Build Release APK & AAB
         working-directory: ${{ steps.proj.outputs.workdir }}
-        run: gradle assembleRelease
+        run: |
+          gradle assembleRelease
+          gradle bundleRelease
 
-      - name: Prepare versioned APK
+      - name: Prepare versioned APK & AAB
         run: |
           cp "${{ steps.proj.outputs.workdir }}/app/build/outputs/apk/release/app-release.apk" "barvy_v${{ steps.proj.outputs.version }}.apk"
-          ls -lh "barvy_v${{ steps.proj.outputs.version }}.apk"
+          cp "${{ steps.proj.outputs.workdir }}/app/build/outputs/bundle/release/app-release.aab" "barvy_v${{ steps.proj.outputs.version }}.aab"
+          ls -lh "barvy_v${{ steps.proj.outputs.version }}.apk" "barvy_v${{ steps.proj.outputs.version }}.aab"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -66,15 +69,21 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+      - name: Upload AAB artifact (Google Play)
+        uses: actions/upload-artifact@v4
+        with:
+          name: barvy_v${{ steps.proj.outputs.version }}_aab
+          path: barvy_v${{ steps.proj.outputs.version }}.aab
+          retention-days: 3
+          if-no-files-found: error
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.proj.outputs.version }}
           name: Barvy v${{ steps.proj.outputs.version }}
           body: |
-            Barvy v${{ steps.proj.outputs.version }} (Lviv & Zakarpattia Oblasts).
-            - Bilingual UI: Ukrainian & English
-            - Two-level Oblast & City catalog filter (602 landmarks)
-            - Geofencing + Driving Mode (Foreground Service) for instant auto-switch on the road
-            - Built-in Permissions & Battery setup guide
-          files: barvy_v${{ steps.proj.outputs.version }}.apk
+            Barvy v${{ steps.proj.outputs.version }}
+          files: |
+            barvy_v${{ steps.proj.outputs.version }}.apk
+            barvy_v${{ steps.proj.outputs.version }}.aab
